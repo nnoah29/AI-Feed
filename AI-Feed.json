@@ -1,0 +1,442 @@
+{
+  "name": "AI-Feed",
+  "nodes": [
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "id": "5279e245-b180-45dc-8bab-3e0d965a8601",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        2128
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "22alB0kVIJECzRq8",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es un analyste expert en intelligence artificielle.\n\nÀ partir de ces informations :\nTitre : {{$json.title}}\nDescription : {{$json.description}}\n\nTa mission :\n1. Génère un titre accrocheur orienté innovation ou risque IA\n2. Ajoute un emoji pertinent (🔥🧠⚠️🚀)\n3. Résume en 2 à 3 phrases maximum\n4. Mets en avant l’impact réel (tech, business ou société)\n5. Évite le ton journalistique classique\n\nFormat STRICT attendu :\n\n[TITRE]\n\n[RÉSUMÉ]\n {{ $json.description }}",
+        "options": {}
+      },
+      "id": "06406824-87b3-4956-af99-10ba9ca94898",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [
+        1920,
+        1952
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        560,
+        2096
+      ],
+      "id": "9e79c77c-10c7-4f57-b8aa-f49874164ff8",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['URL du Flux RSS'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        1904
+      ],
+      "id": "69efa36c-28c7-43d1-a5d1-5218754b0de4",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "link",
+              "field2": "URL"
+            }
+          ]
+        },
+        "resolve": "preferInput1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.compareDatasets",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        1968
+      ],
+      "id": "a38832ec-8060-4114-afc9-20b7c526caf8",
+      "name": "Compare Datasets"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const json = item.json;\n\n  return {\n    json: {\n      title: json.title || \"\",\n      description: json.contentSnippet || json.description || \"\",\n      link: json.link || \"\",\n      source: json.source?.title || json.creator || \"Unknown\",\n      publishedAt: json.pubDate || json.isoDate || null\n    }\n  };\n});\n"
+      },
+      "id": "a712f4bf-1906-44a6-8a2d-f6ede8271f0f",
+      "name": "Normalisation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const seen = new Set();\n\nreturn items.filter(item => {\n  const key = (item.json.title + item.json.link).toLowerCase();\n  if (seen.has(key)) return false;\n  seen.add(key);\n  return true;\n});\n"
+      },
+      "id": "90eebdab-2a25-46d8-beb1-6de6a0863017",
+      "name": "Dedup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI",
+          "mode": "list",
+          "cachedResultName": "Tech IA Intelligeance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Historiques",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json.pubDate }}",
+            "Url": "={{ $json.link }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Url",
+              "displayName": "Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1712,
+        1904
+      ],
+      "id": "00c5d7d0-5484-448d-8a1b-f896503adfab",
+      "name": "Append History",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kabVYfNVWUrE1JVC",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI",
+          "mode": "list",
+          "cachedResultName": "Tech IA Intelligeance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Historiques",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        2096
+      ],
+      "id": "04dcb542-a729-4ec3-bfed-adaec0445c9e",
+      "name": "Get History",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kabVYfNVWUrE1JVC",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI",
+          "mode": "list",
+          "cachedResultName": "Tech IA Intelligeance",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 931111952,
+          "mode": "list",
+          "cachedResultName": "Feuille 2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-vA9Mywoo-3ezCAJeITagrg-EnG8EAC0hg_EhVE56jI/edit#gid=931111952"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        1904
+      ],
+      "id": "567fff3b-0cfa-4aa4-83f9-284b91602419",
+      "name": "Get RSS links",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "kabVYfNVWUrE1JVC",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a966b634-f939-4e0f-a369-54a15f9beea5",
+              "leftValue": "={{ $json.isoDate }}",
+              "rightValue": "={{ $now.minus({days: 7}) }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        1904
+      ],
+      "id": "0293a964-4c3e-41e9-9b62-678538733c9b",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "additionalFields": {}
+      },
+      "id": "5bb95047-2f30-43fa-a007-a1f7bc12ed19",
+      "name": "WhatsApp Business Cloud",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        2048
+      ],
+      "webhookId": "8333575d-5ae7-47ff-8a91-53f8ae5c3352"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "guildId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "options": {}
+      },
+      "id": "ece2fef2-71ce-4812-b6f8-bf9c1e865b38",
+      "name": "Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        1856
+      ],
+      "webhookId": "eae4609b-eb4e-48eb-8a34-593d3edcc73e"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get RSS links",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare Datasets": {
+      "main": [
+        [
+          {
+            "node": "Append History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append History": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get History": {
+      "main": [
+        [
+          {
+            "node": "Compare Datasets",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get RSS links": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Compare Datasets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "201b9344-2736-4959-b43a-e3591b3d7d71",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1d21190c64f0c52ad97c0fab3581c4a6f0f1147821eafa515ce76a6213e9d0fa"
+  },
+  "id": "5AONvVBLnzQSw8CE",
+  "tags": []
+}
